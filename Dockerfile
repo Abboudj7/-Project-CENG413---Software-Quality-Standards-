@@ -21,6 +21,8 @@ COPY . .
 RUN useradd -m -u 10001 appuser \
     && chown -R appuser:appuser /app
 
+RUN pip install --no-cache-dir --upgrade "setuptools>=83.0.0" "pytest>=9.0.3"
+
 USER appuser
 
 EXPOSE 8080
