@@ -20,15 +20,18 @@ except Exception as exc:
 
 @app.get("/healthz")
 def healthz():
-    if not os.getenv("DATABASE_URL"):
-        return jsonify({"status": "ok", "db": "not_configured"}), 200
+    return jsonify({"status": "ok"}), 200
+
+
+@app.get("/readyz")
+def readyz():
     try:
         with get_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute("SELECT 1")
-        return jsonify({"status": "ok", "db": "connected"}), 200
-    except Exception as exc:
-        return jsonify({"status": "error", "db": str(exc)}), 503
+            conn.execute("SELECT 1")
+    except Exception:
+        app.logger.exception("Readiness check failed")
+        return jsonify({"status": "error", "db": "unavailable"}), 503
+    return jsonify({"status": "ok", "db": "connected"}), 200
 
 
 @app.get("/")
