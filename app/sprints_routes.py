@@ -38,6 +38,12 @@ def sprint_board(sprint_id):
             if request.method == "POST":
                 action = request.form.get("action")
                 req_id = request.form.get("requirement_id", type=int)
+                cur.execute("SELECT state FROM sprints WHERE id=%s FOR UPDATE", (sprint_id,))
+                sprint = cur.fetchone()
+                if not sprint:
+                    abort(404)
+                if sprint[0] == "completed":
+                    abort(403, "This sprint is closed. Reopen it to change its scope.")
                 if req_id and action == "add":
                     cur.execute(
                         "INSERT INTO sprint_requirements (sprint_id, requirement_id) VALUES (%s, %s) ON CONFLICT DO NOTHING",
@@ -51,6 +57,12 @@ def sprint_board(sprint_id):
                 conn.commit()
                 return redirect(url_for("sprints.sprint_board", sprint_id=sprint_id))
 
+            cur.execute("SELECT state FROM sprints WHERE id=%s", (sprint_id,))
+            sprint = cur.fetchone()
+            if not sprint:
+                abort(404)
+            closed = sprint[0] == "completed"
+
             cur.execute("SELECT id, title FROM requirements ORDER BY id DESC")
             all_reqs = cur.fetchall()
 
@@ -63,7 +75,7 @@ def sprint_board(sprint_id):
             """, (sprint_id,))
             board_reqs = cur.fetchall()
 
-    return render_template("board.html", sprint_id=sprint_id, all_reqs=all_reqs, board_reqs=board_reqs)
+    return render_template("board.html", sprint_id=sprint_id, all_reqs=all_reqs, board_reqs=board_reqs, closed=closed)
 
 
 @sprints_bp.route("/test-cases/<int:tc_id>/run", methods=["GET", "POST"])
@@ -74,6 +86,9 @@ def run_test_case(tc_id):
                 cur.execute("SELECT id FROM test_cases WHERE id=%s", (tc_id,))
                 if not cur.fetchone():
                     abort(404)
+                evidence = request.form.get("evidence_url", "").strip()
+                if evidence and not evidence.lower().startswith(("http://", "https://")):
+                    abort(400, "The evidence link must start with http:// or https://")
                 cur.execute("SELECT id FROM test_steps WHERE test_case_id=%s", (tc_id,))
                 for (sid,) in cur.fetchall():
                     res = request.form.get(f"step_{sid}", "pending")
@@ -81,7 +96,13 @@ def run_test_case(tc_id):
                         abort(400)
                     cur.execute("UPDATE test_steps SET result=%s WHERE id=%s", (res, sid))
                 status = refresh_test_case(cur, tc_id)
-                cur.execute("INSERT INTO execution_history (test_case_id, result) VALUES (%s, %s)", (tc_id, status))
+                cur.execute("""
+                    INSERT INTO execution_history (test_case_id, result, evidence_url, steps_snapshot)
+                    SELECT %s, %s, %s, COALESCE(jsonb_agg(jsonb_build_object(
+                        'order', step_order, 'instruction', instruction, 'result', result)
+                        ORDER BY step_order, id), '[]'::jsonb)
+                    FROM test_steps WHERE test_case_id=%s
+                """, (tc_id, status, evidence or None, tc_id))
                 conn.commit()
                 return redirect(url_for("sprints.run_test_case", tc_id=tc_id))
 
@@ -91,7 +112,10 @@ def run_test_case(tc_id):
                 abort(404)
             cur.execute("SELECT id, step_order, instruction, result FROM test_steps WHERE test_case_id=%s ORDER BY step_order ASC, id ASC", (tc_id,))
             steps = cur.fetchall()
-            cur.execute("SELECT result, recorded_at FROM execution_history WHERE test_case_id=%s ORDER BY id DESC LIMIT 10", (tc_id,))
+            page = max(request.args.get("page", 1, type=int), 1)
+            cur.execute("SELECT result, recorded_at, evidence_url, steps_snapshot FROM execution_history WHERE test_case_id=%s ORDER BY id DESC LIMIT 51 OFFSET %s", (tc_id, (page - 1) * 50))
             history = cur.fetchall()
+            has_next = len(history) > 50
+            history = history[:50]
 
-    return render_template("run.html", tc_id=tc_id, tc=tc, steps=steps, history=history)
+    return render_template("run.html", tc_id=tc_id, tc=tc, steps=steps, history=history, page=page, has_next=has_next)

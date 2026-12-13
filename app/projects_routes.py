@@ -20,10 +20,11 @@ def list_projects():
                 conn.commit()
                 return redirect(url_for("projects.list_projects"))
 
-            cur.execute("SELECT id, name, archived FROM projects ORDER BY id DESC")
+            show_archived = request.args.get("archived") == "1"
+            cur.execute("SELECT id, name, archived FROM projects WHERE archived=%s ORDER BY id DESC", (show_archived,))
             projects = cur.fetchall()
 
-    return render_template("projects.html", projects=projects)
+    return render_template("projects.html", projects=projects, show_archived=show_archived)
 
 
 @projects_bp.route("/projects/<int:project_id>/epics", methods=["GET", "POST"])

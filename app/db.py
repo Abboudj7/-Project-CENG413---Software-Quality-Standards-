@@ -69,6 +69,9 @@ def init_db():
         result VARCHAR(20) NOT NULL,
         recorded_at TIMESTAMP NOT NULL DEFAULT NOW()
     );
+
+    ALTER TABLE execution_history ADD COLUMN IF NOT EXISTS steps_snapshot JSONB;
+    ALTER TABLE execution_history ADD COLUMN IF NOT EXISTS evidence_url TEXT;
     """
     with get_connection() as conn:
         with conn.cursor() as cur:

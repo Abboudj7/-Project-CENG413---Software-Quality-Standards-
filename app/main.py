@@ -1,6 +1,7 @@
 import os
 from flask import Flask, abort, jsonify, render_template, request
 from app.db import get_connection, init_db
+from app.guards import block_archived_writes
 from app.projects_routes import projects_bp
 from app.tests_routes import tests_bp
 from app.sprints_routes import sprints_bp
@@ -22,6 +23,9 @@ def block_cross_site_posts():
     """CSRF protection: browsers label requests that come from another site."""
     if request.method == "POST" and request.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
         abort(403)
+
+
+app.before_request(block_archived_writes)
 
 
 @app.get("/healthz")
