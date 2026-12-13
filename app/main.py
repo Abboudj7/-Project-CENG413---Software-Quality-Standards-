@@ -1,7 +1,6 @@
 import os
-from flask import Flask, jsonify
+from flask import Flask, abort, jsonify, render_template, request
 from app.db import get_connection, init_db
-from app.layout import render_page
 from app.projects_routes import projects_bp
 from app.tests_routes import tests_bp
 from app.sprints_routes import sprints_bp
@@ -16,6 +15,13 @@ try:
     init_db()
 except Exception as exc:
     print(f"DB init skipped: {exc}")
+
+
+@app.before_request
+def block_cross_site_posts():
+    """CSRF protection: browsers label requests that come from another site."""
+    if request.method == "POST" and request.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
+        abort(403)
 
 
 @app.get("/healthz")
@@ -36,17 +42,7 @@ def readyz():
 
 @app.get("/")
 def home():
-    body = """
-    <div class="card p-4 shadow-sm">
-      <p class="mb-3">Requirements, Sprints, and Test Cases Tracker (Stateless + PostgreSQL on VibeHub).</p>
-      <div class="d-flex flex-wrap gap-2">
-        <a class="btn btn-primary" href="/projects">Projects & Epics (FR-01..08)</a>
-        <a class="btn btn-secondary" href="/test-cases">Test Cases (FR-09..13)</a>
-        <a class="btn btn-success" href="/sprints">Sprints & Live Board (FR-14..24)</a>
-      </div>
-    </div>
-    """
-    return render_page("CENG413 Term Project", body), 200
+    return render_template("home.html"), 200
 
 
 if __name__ == "__main__":

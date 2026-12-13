@@ -6,7 +6,7 @@ def get_connection():
     db_url = os.getenv("DATABASE_URL")
     if not db_url:
         raise RuntimeError("DATABASE_URL environment variable is not set")
-    return psycopg.connect(db_url)
+    return psycopg.connect(db_url, connect_timeout=3)
 
 
 def init_db():

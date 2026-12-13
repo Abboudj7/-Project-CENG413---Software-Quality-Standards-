@@ -2,7 +2,7 @@
 
 ## Local Setup & Run
 1. Install dependencies:
-   `pip install -r requirements.txt`
+   `pip install -r requirements-dev.txt`
 2. Set `DATABASE_URL` in your environment (never commit `.env` or secrets).
 3. Run unit tests:
    `pytest`
@@ -12,4 +12,4 @@
 ## AI Use Log
 | Tool | Task | What We Changed | One Mistake AI Made |
 | :--- | :--- | :--- | :--- |
-| AI Assistant | Full Flask structure, PostgreSQL schema, Dockerfile, and pytest suite | Modularized routes across team members and verified env var usage | *(Record a real issue caught and fixed during testing)* |
+| AI Assistant | Full Flask structure, PostgreSQL schema, Dockerfile, and pytest suite | Modularized routes across team members and verified env var usage | Suggested pinning setuptools to pass the image scan, but the flagged copy was bundled inside pip |

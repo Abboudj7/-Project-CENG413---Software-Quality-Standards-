@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}CENG413 Term Project{% endblock %}
+{% block content %}
+<div class="row g-3">{% for url, name, text in [("/projects","Projects and Epics","Plan work and requirements."),("/test-cases","Test Cases","Write steps and run tests."),("/sprints","Sprints","Follow progress on the board.")] %}<div class="col-md-4"><a class="card card-body shadow-sm h-100 text-decoration-none" href="{{ url }}"><h2 class="h5">{{ name }}</h2><span class="text-muted">{{ text }}</span></a></div>{% endfor %}</div>
+{% endblock %}
