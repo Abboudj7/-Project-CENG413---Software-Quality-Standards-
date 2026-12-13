@@ -6,6 +6,7 @@
 2. Set `DATABASE_URL` in your environment (never commit `.env` or secrets).
 3. Run unit tests:
    `pytest`
+   The database tests are skipped unless `TEST_DATABASE_URL` points to a **disposable** PostgreSQL database. They delete all data in it.
 4. Start the application:
    `python -m app.main`
 

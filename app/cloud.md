@@ -8,5 +8,5 @@ ceng413-python-app runs as a containerized Python web service built from Dockerf
 
 ## Verification
 1. Confirm the release and web service are healthy and running.
-2. Check /healthz to verify application and database status.
+2. Check /healthz to verify the application is running, and /readyz to verify the database connection.
 3. Test key pages in the browser and confirm data persists across reloads.

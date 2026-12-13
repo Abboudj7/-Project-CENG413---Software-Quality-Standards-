@@ -14,6 +14,9 @@ def list_test_cases():
                 r_id = request.form.get("requirement_id", type=int)
                 title = request.form.get("title", "").strip()
                 if r_id and title:
+                    cur.execute("SELECT 1 FROM requirements WHERE id=%s", (r_id,))
+                    if not cur.fetchone():
+                        abort(404)
                     cur.execute("INSERT INTO test_cases (requirement_id, title) VALUES (%s, %s)", (r_id, title))
                     refresh_requirement(cur, r_id)
                     conn.commit()

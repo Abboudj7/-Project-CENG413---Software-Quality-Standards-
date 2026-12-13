@@ -45,6 +45,9 @@ def sprint_board(sprint_id):
                 if sprint[0] == "completed":
                     abort(403, "This sprint is closed. Reopen it to change its scope.")
                 if req_id and action == "add":
+                    cur.execute("SELECT 1 FROM requirements WHERE id=%s", (req_id,))
+                    if not cur.fetchone():
+                        abort(404)
                     cur.execute(
                         "INSERT INTO sprint_requirements (sprint_id, requirement_id) VALUES (%s, %s) ON CONFLICT DO NOTHING",
                         (sprint_id, req_id),

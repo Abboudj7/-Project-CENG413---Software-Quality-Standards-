@@ -31,6 +31,9 @@ def list_projects():
 def manage_epics(project_id):
     with get_connection() as conn:
         with conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM projects WHERE id=%s", (project_id,))
+            if not cur.fetchone():
+                abort(404)
             if request.method == "POST":
                 action = request.form.get("action", "create")
                 if request.form.get("priority", "medium") not in ("high", "medium", "low"):
@@ -48,10 +51,10 @@ def manage_epics(project_id):
                     title = request.form.get("title", "").strip()
                     priority = request.form.get("priority", "medium")
                     if eid and title:
-                        cur.execute("UPDATE epics SET title=%s, priority=%s WHERE id=%s", (title, priority, eid))
+                        cur.execute("UPDATE epics SET title=%s, priority=%s WHERE id=%s AND project_id=%s", (title, priority, eid, project_id))
                 elif action == "archive":
                     eid = request.form.get("epic_id", type=int)
-                    cur.execute("UPDATE epics SET archived = NOT archived WHERE id=%s", (eid,))
+                    cur.execute("UPDATE epics SET archived = NOT archived WHERE id=%s AND project_id=%s", (eid, project_id))
                 conn.commit()
                 return redirect(url_for("projects.manage_epics", project_id=project_id))
 
@@ -66,6 +69,9 @@ def manage_requirements(epic_id):
     status_filter = request.args.get("status", "")
     with get_connection() as conn:
         with conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM epics WHERE id=%s", (epic_id,))
+            if not cur.fetchone():
+                abort(404)
             if request.method == "POST":
                 action = request.form.get("action", "create")
                 if action == "create":
@@ -81,7 +87,7 @@ def manage_requirements(epic_id):
                     title = request.form.get("title", "").strip()
                     ac = request.form.get("acceptance_criteria", "").strip()
                     if rid and title:
-                        cur.execute("UPDATE requirements SET title=%s, acceptance_criteria=%s WHERE id=%s", (title, ac, rid))
+                        cur.execute("UPDATE requirements SET title=%s, acceptance_criteria=%s WHERE id=%s AND epic_id=%s", (title, ac, rid, epic_id))
                 conn.commit()
                 return redirect(url_for("projects.manage_requirements", epic_id=epic_id))
 
