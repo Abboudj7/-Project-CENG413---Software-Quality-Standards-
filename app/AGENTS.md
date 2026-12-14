@@ -2,16 +2,16 @@
 Guidelines for AI coding agents and contributors working on ceng413-python-app, a Flask and PostgreSQL web application for CENG413 (Software Quality Standards).
 
 ## Project Structure
-- app/__init__.py and app/main.py: Application initialization and route registration.
-- app/db.py: Database connection and schema setup.
-- app/projects_routes.py: Projects, epics, and requirements routes.
-- app/sprints_routes.py: Sprints and board routes.
-- app/tests_routes.py: Test cases, test runs, and test steps routes.
-- app/status_logic.py: Status calculation rules and health logic.
-- app/templates/: HTML templates (base.html, home.html, projects.html, epics.html, requirements.html, sprints.html, board.html, test_cases.html, run.html, steps.html).
-- tests/test_status_logic.py: Automated tests run with pytest.
-- Dockerfile and .dockerignore: Container build configuration.
-- requirements.txt and README.md: Dependencies and project overview.
+- app/main.py: app setup, cross-site POST check, /healthz, /readyz, home.
+- app/db.py: database connection and schema.
+- app/guards.py: archived projects are read-only.
+- app/projects_routes.py: projects, epics, requirements.
+- app/tests_routes.py: test cases and steps.
+- app/sprints_routes.py: sprints, board, test runs and history.
+- app/refresh.py: recalculates stored statuses. app/status_logic.py: pure status rules.
+- app/templates/: Jinja2 pages.
+- tests/: test_status_logic.py, test_pages.py (escaping), test_rules.py (needs TEST_DATABASE_URL; erases it).
+- Dockerfile: multi-stage, pinned base, non-root. Business rules: app/product.md.
 
 ## Rules & Guardrails
 - Keep changes focused, clean, and scoped to the requested task.

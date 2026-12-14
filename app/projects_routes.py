@@ -14,6 +14,18 @@ def list_projects():
                     name = request.form.get("name", "").strip()
                     if name:
                         cur.execute("INSERT INTO projects (name) VALUES (%s)", (name,))
+                elif action == "edit":
+                    pid = request.form.get("project_id", type=int)
+                    name = request.form.get("name", "").strip()
+                    if not name or len(name) > 150:
+                        abort(400)
+                    cur.execute("SELECT archived FROM projects WHERE id=%s", (pid,))
+                    project = cur.fetchone()
+                    if not project:
+                        abort(404)
+                    if project[0]:
+                        abort(403, "This project is archived and read-only. Reopen it to make changes.")
+                    cur.execute("UPDATE projects SET name=%s WHERE id=%s AND NOT archived", (name, pid))
                 elif action == "archive":
                     pid = request.form.get("project_id", type=int)
                     cur.execute("UPDATE projects SET archived = NOT archived WHERE id=%s", (pid,))

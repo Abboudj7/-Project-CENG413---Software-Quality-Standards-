@@ -1,12 +1,21 @@
 ## Product Summary
-ceng413-python-app is a web application for CENG413 (Software Quality Standards) that helps manage projects, requirements, sprints, and test execution in one place.
+TraceBoard tracks requirements, sprints and tests for CENG413: epic -> requirement -> test case -> step -> result.
 
-## Core Features
-- *Projects, Epics & Requirements:* Organize work items and requirements (projects.html, epics.html, requirements.html, projects_routes.py).
-- *Sprints & Board:* Track sprint progress and workflow status (sprints.html, board.html, sprints_routes.py).
-- *Test Management & Execution:* Manage test cases, runs, and steps (test_cases.html, run.html, steps.html, tests_routes.py, status_logic.py).
-- *Navigation & Layout:* Shared UI structure across pages (base.html, home.html).
+## Features
+- Projects: create, rename, archive, reopen. Epics: create, edit, priority, archive.
+- Requirements: create, edit, filter by status, acceptance criteria, linked tests.
+- Test cases: ordered steps, copy, run with optional evidence link.
+- Sprints: planned / active / completed, requirement scope, live board.
 
-## Quality Focus
-- Automated logic verification via pytest in tests/test_status_logic.py.
-- Reliable container packaging and deployment verification before release sign-off.
+## Business Rules
+- Any failed step fails the test; all steps passed passes it; otherwise it is pending.
+- A requirement is verified when all its tests pass, failed when any fails, otherwise waiting for tests.
+- Changing or adding a step recalculates the status; a new or changed step is pending.
+- Archived projects are hidden from the main list and read-only.
+- The scope of a completed sprint cannot change until it is reopened.
+- Each run saves a snapshot of its steps. History shows 50 runs per page.
+- Evidence links must use http or https.
+- The board refreshes every 5 seconds.
+
+## Out of Scope
+Sign-in, roles, evidence file upload, AI features.

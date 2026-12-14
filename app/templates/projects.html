@@ -77,6 +77,17 @@
             {% endif %}
           </td>
           <td class="text-end">
+            {% if not p[2] %}
+            <details class="mb-2 text-start">
+              <summary class="small text-end"><i class="bi bi-pencil me-1"></i>Rename</summary>
+              <form method="post" class="d-flex gap-2 mt-2">
+                <input type="hidden" name="action" value="edit">
+                <input type="hidden" name="project_id" value="{{ p[0] }}">
+                <input class="form-control form-control-sm" name="name" value="{{ p[1] }}" maxlength="150" aria-label="Project name" required>
+                <button class="btn btn-sm btn-indigo">Save</button>
+              </form>
+            </details>
+            {% endif %}
             <form method="post" class="d-inline-flex align-items-center justify-content-end gap-2">
               <input type="hidden" name="action" value="archive">
               <input type="hidden" name="project_id" value="{{ p[0] }}">

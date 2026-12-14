@@ -105,3 +105,13 @@ def test_evidence_link_is_saved_and_must_be_http(client):
 ])
 def test_missing_ids_return_404(client, url, data):
     post(client, url, 404, **data)
+
+
+def test_project_name_can_be_edited_unless_archived(client):
+    post(client, "/projects", action="edit", project_id=1, name="Renamed")
+    assert "Renamed" in page(client, "/projects")
+    post(client, "/projects", 400, action="edit", project_id=1, name="  ")
+    post(client, "/projects", 404, action="edit", project_id=99, name="x")
+    post(client, "/projects", action="archive", project_id=1)
+    post(client, "/projects", 403, action="edit", project_id=1, name="HACK")
+    assert value("SELECT name FROM projects WHERE id=1") == "Renamed"

@@ -1,30 +1,27 @@
-FROM python:3.12-slim
+# Stage 1: install the production dependencies into a virtual environment
+FROM python:3.12.12-slim-bookworm AS builder
+COPY requirements.txt .
+RUN python -m venv --without-pip /venv \
+    && pip --python /venv/bin/python install --no-cache-dir -r requirements.txt
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
-
-WORKDIR /app
+# Stage 2: runtime image, without pip
+FROM python:3.12.12-slim-bookworm
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/venv/bin:$PATH"
 
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
-    && apt-get autoremove -y \
     && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && /usr/local/bin/python -m pip uninstall -y pip \
+    && useradd -m -u 10001 appuser
 
-COPY requirements.txt .
-RUN pip install --upgrade pip \
-    && pip install -r requirements.txt
+WORKDIR /app
+COPY --from=builder /venv /venv
+COPY app/ ./app/
 
-COPY . .
-
-RUN useradd -m -u 10001 appuser \
-    && chown -R appuser:appuser /app
-
-RUN pip uninstall -y pip
-
-USER appuser
-
+USER 10001
 EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \
+  CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=2)"]
 
 CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "2", "--preload", "app.main:app"]

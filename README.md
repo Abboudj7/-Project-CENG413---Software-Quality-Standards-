@@ -107,7 +107,7 @@ Status evaluation is implemented as pure functions in `app/status_logic.py` and 
 
 | Method | Path | Actions / Query Params |
 | :--- | :--- | :--- |
-| `GET`, `POST` | `/projects` | Query: `?archived=1` \| Form `action`: `create` (`name`), `archive` (`project_id`) |
+| `GET`, `POST` | `/projects` | Query: `?archived=1` \| Form `action`: `create` (`name`), `edit` (`project_id`, `name`), `archive` (`project_id`) |
 | `GET`, `POST` | `/projects/<int:project_id>/epics` | Form `action`: `create` (`title`, `priority`), `edit` (`epic_id`, `title`, `priority`), `archive` (`epic_id`) |
 | `GET`, `POST` | `/epics/<int:epic_id>/requirements` | Query: `?status=verified\|failed\|waiting_for_tests` \| Form `action`: `create`, `edit` (`req_id`, `title`, `acceptance_criteria`) |
 
@@ -166,3 +166,60 @@ Status evaluation is implemented as pure functions in `app/status_logic.py` and 
 ├── .dockerignore
 ├── .gitignore
 └── README.md
+```
+
+---
+
+## Team
+
+| Student number | Name |
+| :--- | :--- |
+| 220218359 | _add name_ |
+| 210218322 | _add name_ |
+| 22028438 | _add name_ |
+| 230212322 | _add name_ |
+
+---
+
+## Local Setup & Running
+
+Needs Python 3.12 and PostgreSQL.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+export DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/traceboard"
+python -m app.main                 # http://localhost:8080
+```
+
+In PowerShell, set the variable with `$env:DATABASE_URL="..."`. Never commit real passwords.
+
+## Automated Testing (`pytest`)
+
+```bash
+python -m pytest
+```
+
+The database tests are skipped unless `TEST_DATABASE_URL` points to a **disposable** PostgreSQL database. **They delete all data in it.**
+
+## Docker & Production Deployment
+
+```bash
+docker build -t traceboard .
+docker run -p 8080:8080 -e DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/traceboard" traceboard
+```
+
+Inside a container, `localhost` is the container itself. For a database on your computer with Docker Desktop, use `host.docker.internal` as `HOST`.
+
+VibeHub builds the `main` branch. The linked PostgreSQL component supplies `DATABASE_URL`. Probes: `/healthz` and `/readyz`. There is no sign-in, so keep public access off unless the course requires it.
+
+## AI Use Log
+
+| Tool | Task | What the team did | Mistake the AI made and the fix |
+| :--- | :--- | :--- | :--- |
+| Claude (Anthropic) | Code review and security fixes | Reviewed the proposed changes, then committed and pushed them | Its first archived-project guard let a forged form sent through an active project edit archived epics and requirements. A later review caught it; the queries now check the parent ID, with a test |
+| Claude (Anthropic) | Missing IDs and business rules | Applied the patches and chose to keep the reset-on-step-edit rule | Adding items under a missing ID returned a 500 error; it now returns 404, with tests |
+| Claude (Anthropic) | Docker image scan failure | Edited the Dockerfile on GitHub | It first suggested adding `setuptools` to `requirements.txt`, but the flagged copy was bundled inside `pip`; removing `pip` fixed it |
+
+The UI redesign (commit `f7503f8`): _add the tool used and what was checked by hand_.
