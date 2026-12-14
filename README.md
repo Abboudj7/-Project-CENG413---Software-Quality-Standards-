@@ -160,7 +160,7 @@ Status evaluation is implemented as pure functions in `app/status_logic.py` and 
 │   ├── test_status_logic.py   # Unit tests for test case & requirement status rules
 │   ├── test_pages.py          # Template XSS auto-escaping verification
 │   └── test_rules.py          # End-to-end PostgreSQL integration & security rule tests
-├── Dockerfile                 # Hardened Python 3.12-slim non-root container image
+├── Dockerfile                 # Multi-stage, pinned Python 3.12 image, non-root user
 ├── requirements.txt           # Production dependencies (Flask 3.1.3, psycopg 3.2.3, gunicorn 23.0.0)
 ├── requirements-dev.txt       # Development dependencies (-r requirements.txt, pytest 9.0.3)
 ├── .dockerignore
@@ -172,12 +172,14 @@ Status evaluation is implemented as pure functions in `app/status_logic.py` and 
 
 ## Team
 
-| Student number | Name |
-| :--- | :--- |
-| 220218359 | _add name_ |
-| 210218322 | _add name_ |
-| 22028438 | _add name_ |
-| 230212322 | _add name_ |
+| Student number | Name | GitHub |
+| :--- | :--- | :--- |
+| 210218322 | Abdalla Hamdi Fathi Mohamed | `Abboudj7` |
+| 220218359 | See contributors below | |
+| 22028438 | See contributors below | |
+| 230212322 | See contributors below | |
+
+Other team members' GitHub accounts: `ahmedanwar2025`, `benmalekkais7-beep` and `MOMEN1212` (Momen Abueed).
 
 ---
 
@@ -221,5 +223,6 @@ VibeHub builds the `main` branch. The linked PostgreSQL component supplies `DATA
 | Claude (Anthropic) | Code review and security fixes | Reviewed the proposed changes, then committed and pushed them | Its first archived-project guard let a forged form sent through an active project edit archived epics and requirements. A later review caught it; the queries now check the parent ID, with a test |
 | Claude (Anthropic) | Missing IDs and business rules | Applied the patches and chose to keep the reset-on-step-edit rule | Adding items under a missing ID returned a 500 error; it now returns 404, with tests |
 | Claude (Anthropic) | Docker image scan failure | Edited the Dockerfile on GitHub | It first suggested adding `setuptools` to `requirements.txt`, but the flagged copy was bundled inside `pip`; removing `pip` fixed it |
+| Claude (Sonnet) | UI redesign (commit `f7503f8`) | Reviewed the result as part of the checks below | None recorded for this task |
 
-The UI redesign (commit `f7503f8`): _add the tool used and what was checked by hand_.
+**Manual verification by the team:** we ran all 16 `pytest` cases locally with PostgreSQL, rehearsed the end-to-end demo flow, reviewed and verified the archive-bypass and 404 fixes, and configured the VibeHub deployment and database.
