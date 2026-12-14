@@ -1,5 +1,142 @@
 {% extends "base.html" %}
 {% block title %}Epics: Project #{{ project_id }}{% endblock %}
+{% block breadcrumbs %}
+<nav aria-label="breadcrumb" class="tb-breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="/">Overview</a></li>
+    <li class="breadcrumb-item"><a href="/projects">Projects</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Project #{{ project_id }} Epics</li>
+  </ol>
+</nav>
+{% endblock %}
+{% block subtitle %}
+<p class="text-muted mb-0">Break down Project #{{ project_id }} into prioritized functional epics and requirement groups.</p>
+{% endblock %}
+{% block page_actions %}
+<a class="btn btn-outline-secondary btn-sm px-3 py-2" href="/projects">
+  <i class="bi bi-arrow-left me-1"></i>Back to Projects
+</a>
+{% endblock %}
 {% block content %}
-<form method="post" class="card card-body shadow-sm mb-3"><div class="row g-2"><input type="hidden" name="action" value="create"><div class="col-md"><input class="form-control" name="title" maxlength="200" placeholder="Epic title" required></div><div class="col-md-3"><select class="form-select" name="priority">{% for o in ["high","medium","low"] %}<option {{ "selected" if o == "medium" }}>{{ o }}</option>{% endfor %}</select></div><div class="col-md-auto"><button class="btn btn-primary w-100">Add Epic</button></div></div></form><div class="list-group shadow-sm">{% for e in epics %}<div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2"><div><span class="badge bg-info text-dark">{{ e[2]|upper }}</span> <strong>#{{ e[0] }} {{ e[1] }}</strong> {% if e[3] %}<span class="badge bg-secondary">Archived</span>{% endif %}</div><form method="post" class="d-flex gap-2"><input type="hidden" name="action" value="archive"><input type="hidden" name="epic_id" value="{{ e[0] }}"><a class="btn btn-sm btn-primary" href="/epics/{{ e[0] }}/requirements">Requirements</a><button class="btn btn-sm btn-outline-secondary">Archive</button></form></div>{% else %}<div class="list-group-item text-muted">Nothing here yet.</div>{% endfor %}</div><a class="btn btn-link" href="/projects">Back to Projects</a>
+<div class="tb-card p-4 mb-4">
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <i class="bi bi-layers text-primary"></i>
+    <h2 class="h6 fw-semibold mb-0">Add Epic to Project #{{ project_id }}</h2>
+  </div>
+  <form method="post" class="row g-2 align-items-end">
+    <input type="hidden" name="action" value="create">
+    <div class="col-md">
+      <label for="epicTitleInput" class="form-label-sm">Epic Title</label>
+      <input id="epicTitleInput" class="form-control" name="title" maxlength="200" placeholder="e.g. User Authentication & RBAC" required>
+    </div>
+    <div class="col-md-3">
+      <label for="epicPrioritySelect" class="form-label-sm">Priority</label>
+      <select id="epicPrioritySelect" class="form-select" name="priority">
+        {% for o in ["high","medium","low"] %}
+        <option value="{{ o }}" {{ "selected" if o == "medium" }}>{{ o|capitalize }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-auto">
+      <button class="btn btn-indigo w-100 px-4">
+        <i class="bi bi-plus-lg me-1"></i>Add Epic
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="tb-card overflow-hidden">
+  <div class="tb-card-header d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-2">
+      <span class="fw-semibold">Project Epics</span>
+      <span class="badge rounded-pill text-bg-light border text-secondary">{{ epics|length }}</span>
+    </div>
+  </div>
+
+  {% if epics %}
+  <div class="table-responsive">
+    <table class="table tb-table">
+      <thead>
+        <tr>
+          <th style="width: 100px;">ID</th>
+          <th>Epic Title</th>
+          <th style="width: 140px;">Priority</th>
+          <th style="width: 130px;">State</th>
+          <th class="text-end" style="width: 310px;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in epics %}
+        <tr>
+          <td><span class="tb-id-chip">#{{ e[0] }}</span></td>
+          <td>
+            <a href="/epics/{{ e[0] }}/requirements" class="fw-semibold text-decoration-none text-dark">
+              {{ e[1] }}
+            </a>
+          </td>
+          <td>
+            {% if e[2] == 'high' %}
+            <span class="tb-badge tb-badge-danger">{{ e[2]|upper }}</span>
+            {% elif e[2] == 'medium' %}
+            <span class="tb-badge tb-badge-warning">{{ e[2]|upper }}</span>
+            {% else %}
+            <span class="tb-badge tb-badge-neutral">{{ e[2]|upper }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if e[3] %}
+            <span class="tb-badge tb-badge-neutral">Archived</span>
+            {% else %}
+            <span class="tb-badge tb-badge-success">Active</span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            <div class="d-inline-flex align-items-center justify-content-end gap-2 flex-wrap">
+              <a class="btn btn-sm btn-indigo" href="/epics/{{ e[0] }}/requirements">
+                <i class="bi bi-list-check me-1"></i>Requirements
+              </a>
+              <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#editEpic{{ e[0] }}" aria-expanded="false">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <form method="post" class="d-inline">
+                <input type="hidden" name="action" value="archive">
+                <input type="hidden" name="epic_id" value="{{ e[0] }}">
+                <button class="btn btn-sm btn-outline-secondary">{{ "Reopen" if e[3] else "Archive" }}</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        <tr class="collapse bg-light" id="editEpic{{ e[0] }}">
+          <td colspan="5" class="py-3 px-4">
+            <form method="post" class="row g-2 align-items-center">
+              <input type="hidden" name="action" value="edit">
+              <input type="hidden" name="epic_id" value="{{ e[0] }}">
+              <div class="col-md">
+                <input class="form-control form-control-sm" name="title" maxlength="200" value="{{ e[1] }}" placeholder="Epic title" required>
+              </div>
+              <div class="col-md-3">
+                <select class="form-select form-select-sm" name="priority">
+                  {% for o in ["high","medium","low"] %}
+                  <option value="{{ o }}" {{ "selected" if o == e[2] }}>{{ o|capitalize }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-auto">
+                <button class="btn btn-sm btn-indigo px-3">Save Changes</button>
+              </div>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="tb-empty-state">
+    <div class="tb-empty-icon"><i class="bi bi-layers"></i></div>
+    <h3 class="h6 fw-semibold mb-1">Nothing here yet.</h3>
+    <p class="text-muted small mb-0">Add an epic above to start structuring requirements for Project #{{ project_id }}.</p>
+  </div>
+  {% endif %}
+</div>
 {% endblock %}

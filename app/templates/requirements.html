@@ -1,5 +1,113 @@
 {% extends "base.html" %}
 {% block title %}Requirements: Epic #{{ epic_id }}{% endblock %}
+{% block breadcrumbs %}
+<nav aria-label="breadcrumb" class="tb-breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="/">Overview</a></li>
+    <li class="breadcrumb-item"><a href="/projects">Projects</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Epic #{{ epic_id }} Requirements</li>
+  </ol>
+</nav>
+{% endblock %}
+{% block subtitle %}
+<p class="text-muted mb-0">Define verifiable requirements, acceptance criteria, and inspect linked test coverage.</p>
+{% endblock %}
+{% block page_actions %}
+<a class="btn btn-outline-secondary btn-sm px-3 py-2" href="/projects">
+  <i class="bi bi-arrow-left me-1"></i>Back to Projects
+</a>
+{% endblock %}
 {% block content %}
-<form method="post" class="card card-body shadow-sm mb-3"><div class="row g-2"><input type="hidden" name="action" value="create"><div class="col-md"><input class="form-control" name="title" maxlength="200" placeholder="Requirement title" required></div><div class="col-md"><input class="form-control" name="acceptance_criteria" placeholder="Acceptance criteria" ></div><div class="col-md-auto"><button class="btn btn-primary w-100">Add Requirement</button></div></div></form><div class="mb-3">Filter: {% for v, n in [("","All"),("verified","Verified"),("failed","Failed"),("waiting_for_tests","Waiting")] %}<a class="btn btn-sm btn-outline-dark" href="?status={{ v }}">{{ n }}</a> {% endfor %}</div><div class="list-group shadow-sm">{% for r in reqs %}<div class="list-group-item"><div class="d-flex justify-content-between mb-2"><div><strong>#{{ r[0] }} {{ r[1] }}</strong> <span class="badge {{ 'bg-success' if r[3] in ('passed','verified') else ('bg-danger' if r[3] == 'failed' else 'bg-secondary') }}">{{ r[3]|upper }}</span></div><a class="btn btn-sm btn-outline-primary" href="/test-cases?req_id={{ r[0] }}">Linked Tests</a></div><form method="post" class="row g-2"><input type="hidden" name="action" value="edit"><input type="hidden" name="req_id" value="{{ r[0] }}"><div class="col-md"><input class="form-control" name="title" maxlength="200" placeholder="Title" value="{{ r[1] }}" required></div><div class="col-md"><input class="form-control" name="acceptance_criteria" placeholder="Acceptance criteria" value="{{ r[2] }}"></div><div class="col-md-auto"><button class="btn btn-primary w-100">Update</button></div></form></div>{% else %}<div class="list-group-item text-muted">Nothing here yet.</div>{% endfor %}</div><a class="btn btn-link" href="/projects">Back to Projects</a>
+<div class="tb-card p-4 mb-4">
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <i class="bi bi-file-earmark-plus text-primary"></i>
+    <h2 class="h6 fw-semibold mb-0">Add Requirement to Epic #{{ epic_id }}</h2>
+  </div>
+  <form method="post" class="row g-2 align-items-end">
+    <input type="hidden" name="action" value="create">
+    <div class="col-md-5">
+      <label for="reqTitleInput" class="form-label-sm">Requirement Title</label>
+      <input id="reqTitleInput" class="form-control" name="title" maxlength="200" placeholder="e.g. Enforce strong password policy" required>
+    </div>
+    <div class="col-md">
+      <label for="reqAcInput" class="form-label-sm">Acceptance Criteria</label>
+      <input id="reqAcInput" class="form-control" name="acceptance_criteria" placeholder="e.g. Minimum 12 chars, 1 uppercase, 1 digit">
+    </div>
+    <div class="col-md-auto">
+      <button class="btn btn-indigo w-100 px-4">
+        <i class="bi bi-plus-lg me-1"></i>Add Requirement
+      </button>
+    </div>
+  </form>
+</div>
+
+{% set active_status = request.args.get('status', '') if request is defined else '' %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <div class="d-flex align-items-center flex-wrap gap-2">
+    <span class="small fw-semibold text-muted me-1"><i class="bi bi-funnel me-1"></i>Filter:</span>
+    {% for v, n in [("","All"),("verified","Verified"),("failed","Failed"),("waiting_for_tests","Waiting")] %}
+    <a class="btn btn-sm {{ 'btn-indigo' if active_status == v else 'btn-outline-secondary bg-white' }}" href="?status={{ v }}">{{ n }}</a>
+    {% endfor %}
+  </div>
+  <span class="small text-muted">Showing <strong>{{ reqs|length }}</strong> requirement{{ '' if reqs|length == 1 else 's' }}</span>
+</div>
+
+<div class="d-flex flex-column gap-3">
+  {% for r in reqs %}
+  <div class="tb-card p-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3 mb-3">
+      <div>
+        <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+          <span class="tb-id-chip">#{{ r[0] }}</span>
+          <strong class="h6 fw-bold mb-0">{{ r[1] }}</strong>
+          {% if r[3] in ('passed', 'verified') %}
+          <span class="tb-badge tb-badge-success">{{ r[3]|upper }}</span>
+          {% elif r[3] == 'failed' %}
+          <span class="tb-badge tb-badge-danger">{{ r[3]|upper }}</span>
+          {% else %}
+          <span class="tb-badge tb-badge-warning">{{ r[3]|upper }}</span>
+          {% endif %}
+        </div>
+        {% if r[2] %}
+        <div class="small text-secondary mt-1">
+          <span class="fw-semibold text-muted">Acceptance Criteria:</span> {{ r[2] }}
+        </div>
+        {% else %}
+        <div class="small text-muted fst-italic mt-1">No acceptance criteria specified yet.</div>
+        {% endif %}
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-shrink-0">
+        <a class="btn btn-sm btn-soft-indigo" href="/test-cases?req_id={{ r[0] }}">
+          <i class="bi bi-check2-square me-1"></i>Linked Tests
+        </a>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#editReq{{ r[0] }}" aria-expanded="false">
+          <i class="bi bi-pencil me-1"></i>Edit
+        </button>
+      </div>
+    </div>
+
+    <div class="collapse show" id="editReq{{ r[0] }}">
+      <form method="post" class="row g-2 pt-3 border-top align-items-center" style="border-color: var(--tb-border) !important;">
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="req_id" value="{{ r[0] }}">
+        <div class="col-md-5">
+          <input class="form-control form-control-sm" name="title" maxlength="200" placeholder="Title" value="{{ r[1] }}" required>
+        </div>
+        <div class="col-md">
+          <input class="form-control form-control-sm" name="acceptance_criteria" placeholder="Acceptance criteria" value="{{ r[2] }}">
+        </div>
+        <div class="col-md-auto">
+          <button class="btn btn-sm btn-indigo w-100 px-3">Update</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% else %}
+  <div class="tb-card tb-empty-state">
+    <div class="tb-empty-icon"><i class="bi bi-file-earmark-text"></i></div>
+    <h3 class="h6 fw-semibold mb-1">Nothing here yet.</h3>
+    <p class="text-muted small mb-0">No requirements match this filter. Create one above or reset the status filter.</p>
+  </div>
+  {% endfor %}
+</div>
 {% endblock %}

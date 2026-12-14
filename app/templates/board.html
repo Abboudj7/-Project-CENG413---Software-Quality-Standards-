@@ -1,14 +1,157 @@
 {% extends "base.html" %}
 {% block title %}Sprint #{{ sprint_id }} Board{% endblock %}
+{% block breadcrumbs %}
+<nav aria-label="breadcrumb" class="tb-breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="/">Overview</a></li>
+    <li class="breadcrumb-item"><a href="/sprints">Sprints</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Sprint #{{ sprint_id }} Board</li>
+  </ol>
+</nav>
+{% endblock %}
+{% block subtitle %}
+<p class="text-muted mb-0">Live requirement verification board &mdash; automatically refreshes every 5 seconds.</p>
+{% endblock %}
+{% block page_actions %}
+<span class="badge rounded-pill text-bg-light border text-secondary px-3 py-2">
+  <i class="bi bi-arrow-repeat text-primary me-1"></i>Live Sync (5s)
+</span>
+<a class="btn btn-outline-secondary btn-sm px-3 py-2" href="/sprints">
+  <i class="bi bi-arrow-left me-1"></i>Back to Sprints
+</a>
+{% endblock %}
 {% block content %}
-{% if closed %}<div class="alert alert-secondary">This sprint is closed. Reopen it on the Sprints page to change its scope.</div>{% else %}<form method="post" class="card card-body shadow-sm mb-3"><div class="row g-2"><input type="hidden" name="action" value="add"><div class="col-md"><select class="form-select" name="requirement_id">{% for r in all_reqs %}<option value="{{ r[0] }}">Req #{{ r[0] }}: {{ r[1] }}</option>{% endfor %}</select></div><div class="col-md-auto"><button class="btn btn-primary w-100">Add to Sprint</button></div></div></form>{% endif %}<div id="board" class="list-group shadow-sm">{% for b in board_reqs %}<div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2"><div><strong>Req #{{ b[0] }}: {{ b[1] }}</strong> <span class="badge {{ 'bg-success' if b[2] in ('passed','verified') else ('bg-danger' if b[2] == 'failed' else 'bg-secondary') }}">{{ b[2]|upper }}</span></div><form method="post" class="d-flex gap-2"><input type="hidden" name="action" value="remove"><input type="hidden" name="requirement_id" value="{{ b[0] }}"><a class="btn btn-sm btn-success" href="/test-cases?req_id={{ b[0] }}">Run Tests</a>{% if not closed %}<button class="btn btn-sm btn-outline-danger">Remove</button>{% endif %}</form></div>{% else %}<div class="list-group-item text-muted">Nothing here yet.</div>{% endfor %}</div><a class="btn btn-link" href="/sprints">Back to Sprints</a>
+{% if closed %}
+<div class="alert alert-secondary d-flex align-items-center gap-2 rounded-3 border mb-4" role="alert">
+  <i class="bi bi-lock-fill"></i>
+  <div>This sprint is closed. Reopen it on the Sprints page to change its scope.</div>
+</div>
+{% else %}
+<div class="tb-card p-4 mb-4">
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <i class="bi bi-plus-circle text-primary"></i>
+    <h2 class="h6 fw-semibold mb-0">Assign Requirement to Sprint #{{ sprint_id }}</h2>
+  </div>
+  <form method="post" class="row g-2 align-items-end">
+    <input type="hidden" name="action" value="add">
+    <div class="col-md">
+      <label for="sprintReqSelect" class="form-label-sm">Select Requirement</label>
+      <select id="sprintReqSelect" class="form-select" name="requirement_id">
+        {% for r in all_reqs %}
+        <option value="{{ r[0] }}">Req #{{ r[0] }}: {{ r[1] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-auto">
+      <button class="btn btn-indigo w-100 px-4">
+        <i class="bi bi-plus-lg me-1"></i>Add to Sprint
+      </button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+<div id="board">
+  {% if board_reqs %}
+  {% set ns = namespace(waiting=[], verified=[], failed=[]) %}
+  {% for b in board_reqs %}
+    {% if b[2] in ('passed', 'verified') %}
+      {% set ns.verified = ns.verified + [b] %}
+    {% elif b[2] == 'failed' %}
+      {% set ns.failed = ns.failed + [b] %}
+    {% else %}
+      {% set ns.waiting = ns.waiting + [b] %}
+    {% endif %}
+  {% endfor %}
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="tb-card p-3">
+        <div class="small text-muted fw-medium">In Sprint Scope</div>
+        <div class="h4 fw-bold mb-0 mt-1">{{ board_reqs|length }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="tb-card p-3" style="border-left: 3px solid #f59e0b;">
+        <div class="small text-muted fw-medium">Waiting for Tests</div>
+        <div class="h4 fw-bold mb-0 mt-1 text-warning-emphasis">{{ ns.waiting|length }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="tb-card p-3" style="border-left: 3px solid #10b981;">
+        <div class="small text-muted fw-medium">Verified</div>
+        <div class="h4 fw-bold mb-0 mt-1 text-success">{{ ns.verified|length }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="tb-card p-3" style="border-left: 3px solid #ef4444;">
+        <div class="small text-muted fw-medium">Failed</div>
+        <div class="h4 fw-bold mb-0 mt-1 text-danger">{{ ns.failed|length }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    {% for col_title, col_items, col_color, col_badge in [
+      ("Waiting for Tests", ns.waiting, "#f59e0b", "tb-badge-warning"),
+      ("Verified", ns.verified, "#10b981", "tb-badge-success"),
+      ("Failed", ns.failed, "#ef4444", "tb-badge-danger")
+    ] %}
+    <div class="col-lg-4">
+      <div class="tb-card h-100 d-flex flex-column" style="background-color: #f8fafc;">
+        <div class="p-3 bg-white border-bottom d-flex align-items-center justify-content-between" style="border-top: 3px solid {{ col_color }}; border-top-left-radius: var(--tb-radius); border-top-right-radius: var(--tb-radius);">
+          <span class="fw-semibold small text-uppercase" style="letter-spacing: 0.04em;">{{ col_title }}</span>
+          <span class="badge rounded-pill text-bg-light border text-secondary">{{ col_items|length }}</span>
+        </div>
+        <div class="p-3 d-flex flex-column gap-3 flex-grow-1">
+          {% for b in col_items %}
+          <div class="tb-card p-3">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+              <span class="tb-id-chip">Req #{{ b[0] }}</span>
+              <span class="tb-badge {{ col_badge }}">{{ b[2]|upper }}</span>
+            </div>
+            <div class="fw-semibold mb-3" style="font-size: 0.925rem;">Req #{{ b[0] }}: {{ b[1] }}</div>
+            <form method="post" class="d-flex align-items-center justify-content-between gap-2 pt-2 border-top" style="border-color: var(--tb-border) !important;">
+              <input type="hidden" name="action" value="remove">
+              <input type="hidden" name="requirement_id" value="{{ b[0] }}">
+              <a class="btn btn-sm btn-success" href="/test-cases?req_id={{ b[0] }}">
+                <i class="bi bi-play-fill me-1"></i>Run Tests
+              </a>
+              {% if not closed %}
+              <button class="btn btn-sm btn-outline-danger">Remove</button>
+              {% endif %}
+            </form>
+          </div>
+          {% else %}
+          <div class="text-center text-muted small py-4 border border-dashed rounded-3 bg-white">
+            No requirements in this column
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="tb-card tb-empty-state">
+    <div class="tb-empty-icon"><i class="bi bi-kanban"></i></div>
+    <h3 class="h6 fw-semibold mb-1">Nothing here yet.</h3>
+    <p class="text-muted small mb-0">Add requirements using the selector above to populate Sprint #{{ sprint_id }}'s verification board.</p>
+  </div>
+  {% endif %}
+</div>
+
 <script>
 setInterval(async () => {
   try {
     const response = await fetch(location.href, {cache: "no-store"});
     if (!response.ok) return;
     const page = new DOMParser().parseFromString(await response.text(), "text/html");
-    document.getElementById("board").replaceWith(page.getElementById("board"));
+    const nextBoard = page.getElementById("board");
+    const currentBoard = document.getElementById("board");
+    if (nextBoard && currentBoard) {
+      currentBoard.replaceWith(nextBoard);
+    }
   } catch (error) { /* try again on the next tick */ }
 }, 5000);
 </script>

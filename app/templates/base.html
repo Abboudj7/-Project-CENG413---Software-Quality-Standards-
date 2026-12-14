@@ -3,19 +3,379 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ self.title() }} - CENG413 Tracker</title>
+  <title>{{ self.title() }} - TraceBoard | CENG413</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --tb-bg: #f8fafc;
+      --tb-surface: #ffffff;
+      --tb-border: #e2e8f0;
+      --tb-border-strong: #cbd5e1;
+      --tb-text: #0f172a;
+      --tb-text-secondary: #334155;
+      --tb-text-muted: #64748b;
+      --tb-primary: #4f46e5;
+      --tb-primary-hover: #4338ca;
+      --tb-primary-soft: #eef2ff;
+      --tb-primary-border: #c7d2fe;
+      --tb-radius: 0.75rem;
+      --tb-shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+      --tb-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
+      --tb-shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -6px rgba(15, 23, 42, 0.04);
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--tb-bg);
+      color: var(--tb-text);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tb-navbar {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--tb-border);
+      position: sticky;
+      top: 0;
+      z-index: 1030;
+    }
+
+    .tb-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.625rem;
+      text-decoration: none;
+      color: var(--tb-text);
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+
+    .tb-brand:hover {
+      color: var(--tb-text);
+    }
+
+    .tb-brand-icon {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 0.5rem;
+      background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.32);
+    }
+
+    .tb-brand-tag {
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0.15rem 0.5rem;
+      border-radius: 9999px;
+      background: var(--tb-primary-soft);
+      color: var(--tb-primary);
+      border: 1px solid var(--tb-primary-border);
+    }
+
+    .tb-nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.45rem 0.8rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--tb-text-muted);
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+
+    .tb-nav-link:hover {
+      color: var(--tb-text);
+      background-color: #f1f5f9;
+    }
+
+    .tb-nav-link.active {
+      color: var(--tb-primary);
+      background-color: var(--tb-primary-soft);
+      font-weight: 600;
+    }
+
+    .tb-card {
+      background-color: var(--tb-surface);
+      border: 1px solid var(--tb-border);
+      border-radius: var(--tb-radius);
+      box-shadow: var(--tb-shadow);
+    }
+
+    .tb-card-header {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--tb-border);
+      background-color: #ffffff;
+      border-top-left-radius: var(--tb-radius);
+      border-top-right-radius: var(--tb-radius);
+    }
+
+    .tb-id-chip {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--tb-text-muted);
+      background-color: #f1f5f9;
+      border: 1px solid var(--tb-border);
+      padding: 0.15rem 0.45rem;
+      border-radius: 0.375rem;
+      display: inline-block;
+    }
+
+    .tb-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 9999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .tb-badge::before {
+      content: "";
+      width: 0.4rem;
+      height: 0.4rem;
+      border-radius: 9999px;
+      background-color: currentColor;
+      flex-shrink: 0;
+    }
+
+    .tb-badge-success {
+      background-color: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .tb-badge-warning {
+      background-color: #fffbeb;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+
+    .tb-badge-danger {
+      background-color: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+
+    .tb-badge-info {
+      background-color: #eef2ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+    }
+
+    .tb-badge-neutral {
+      background-color: #f1f5f9;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+    }
+
+    .btn-indigo {
+      background-color: var(--tb-primary);
+      border-color: var(--tb-primary);
+      color: #ffffff;
+      font-weight: 500;
+      border-radius: 0.5rem;
+      transition: all 0.15s ease;
+    }
+
+    .btn-indigo:hover, .btn-indigo:focus {
+      background-color: var(--tb-primary-hover);
+      border-color: var(--tb-primary-hover);
+      color: #ffffff;
+    }
+
+    .btn-soft-indigo {
+      background-color: var(--tb-primary-soft);
+      border: 1px solid var(--tb-primary-border);
+      color: var(--tb-primary);
+      font-weight: 500;
+      border-radius: 0.5rem;
+    }
+
+    .btn-soft-indigo:hover {
+      background-color: #e0e7ff;
+      border-color: #a5b4fc;
+      color: var(--tb-primary-hover);
+    }
+
+    .form-control, .form-select {
+      border-color: var(--tb-border);
+      border-radius: 0.5rem;
+      font-size: 0.9rem;
+      padding: 0.5rem 0.75rem;
+    }
+
+    .form-control:focus, .form-select:focus {
+      border-color: var(--tb-primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+
+    .form-label-sm {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--tb-text-secondary);
+      margin-bottom: 0.3rem;
+    }
+
+    .tb-table {
+      margin-bottom: 0;
+    }
+
+    .tb-table thead th {
+      background-color: #f8fafc;
+      color: var(--tb-text-muted);
+      font-size: 0.73rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.75rem 1.25rem;
+      border-bottom: 1px solid var(--tb-border);
+      white-space: nowrap;
+    }
+
+    .tb-table tbody td {
+      padding: 0.95rem 1.25rem;
+      vertical-align: middle;
+      border-bottom: 1px solid var(--tb-border);
+      color: var(--tb-text);
+      font-size: 0.9125rem;
+    }
+
+    .tb-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .tb-table tbody tr:hover {
+      background-color: #f8fafc;
+    }
+
+    .tb-empty-state {
+      padding: 3rem 1.5rem;
+      text-align: center;
+    }
+
+    .tb-empty-icon {
+      width: 3rem;
+      height: 3rem;
+      border-radius: 0.75rem;
+      background-color: #f1f5f9;
+      color: var(--tb-text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .tb-breadcrumb {
+      font-size: 0.8125rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .tb-breadcrumb .breadcrumb-item a {
+      color: var(--tb-text-muted);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .tb-breadcrumb .breadcrumb-item a:hover {
+      color: var(--tb-primary);
+    }
+
+    .tb-breadcrumb .breadcrumb-item.active {
+      color: var(--tb-text-secondary);
+      font-weight: 500;
+    }
+
+    .tb-hover-card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .tb-hover-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--tb-shadow-md);
+      border-color: var(--tb-primary-border);
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
 </head>
-<body class="bg-light">
-  <nav class="navbar navbar-dark bg-primary mb-4"><div class="container justify-content-start gap-3">
-    <a class="navbar-brand" href="/">CENG413 Tracker</a>
-    <a class="nav-link text-white" href="/projects">Projects</a>
-    <a class="nav-link text-white" href="/test-cases">Test Cases</a>
-    <a class="nav-link text-white" href="/sprints">Sprints</a>
-  </div></nav>
-  <main class="container pb-5">
-    <h1 class="h3 mb-4">{{ self.title() }}</h1>
+<body>
+  {% set current_path = request.path if request is defined else '' %}
+  <nav class="tb-navbar mb-4">
+    <div class="container py-2.5 d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div class="d-flex align-items-center flex-wrap gap-3 gap-lg-4">
+        <a class="tb-brand" href="/">
+          <span class="tb-brand-icon"><i class="bi bi-kanban-fill"></i></span>
+          <span>TraceBoard</span>
+          <span class="tb-brand-tag">CENG413</span>
+        </a>
+        <div class="d-flex align-items-center gap-1">
+          <a class="tb-nav-link {{ 'active' if current_path == '/' }}" href="/">
+            <i class="bi bi-grid-1x2"></i><span>Overview</span>
+          </a>
+          <a class="tb-nav-link {{ 'active' if current_path.startswith('/projects') or current_path.startswith('/epics') }}" href="/projects">
+            <i class="bi bi-folder2-open"></i><span>Projects</span>
+          </a>
+          <a class="tb-nav-link {{ 'active' if current_path.startswith('/test-cases') }}" href="/test-cases">
+            <i class="bi bi-check2-square"></i><span>Test Cases</span>
+          </a>
+          <a class="tb-nav-link {{ 'active' if current_path.startswith('/sprints') }}" href="/sprints">
+            <i class="bi bi-lightning-charge"></i><span>Sprints</span>
+          </a>
+        </div>
+      </div>
+      <div class="d-none d-md-flex align-items-center gap-2 text-muted small">
+        <span class="badge rounded-pill text-bg-light border fw-medium text-secondary">
+          <i class="bi bi-shield-check text-success me-1"></i>Software Quality &amp; Traceability
+        </span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container pb-5 flex-grow-1">
+    <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-4">
+      <div>
+        {% block breadcrumbs %}{% endblock %}
+        <h1 class="h3 fw-bold mb-1" style="letter-spacing: -0.02em; color: var(--tb-text);">{{ self.title() }}</h1>
+        {% block subtitle %}{% endblock %}
+      </div>
+      <div class="d-flex align-items-center flex-wrap gap-2">
+        {% block page_actions %}{% endblock %}
+      </div>
+    </div>
+
     {% block content %}{% endblock %}
   </main>
+
+  <footer class="border-top bg-white py-3 mt-auto" style="border-color: var(--tb-border) !important;">
+    <div class="container d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 small text-muted">
+      <span><strong>TraceBoard</strong> &mdash; CENG413 Software Quality Standards</span>
+      <span>Requirements &rarr; Test Verification &rarr; Sprint Delivery</span>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

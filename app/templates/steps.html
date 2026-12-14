@@ -1,5 +1,97 @@
 {% extends "base.html" %}
 {% block title %}Steps: Test Case #{{ tc_id }}{% endblock %}
+{% block breadcrumbs %}
+<nav aria-label="breadcrumb" class="tb-breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="/">Overview</a></li>
+    <li class="breadcrumb-item"><a href="/test-cases">Test Cases</a></li>
+    <li class="breadcrumb-item active" aria-current="page">TC #{{ tc_id }} Steps</li>
+  </ol>
+</nav>
+{% endblock %}
+{% block subtitle %}
+<p class="text-muted mb-0">Author ordered verification steps for Test Case #{{ tc_id }}. Editing an instruction resets its status to pending.</p>
+{% endblock %}
+{% block page_actions %}
+<a class="btn btn-success btn-sm px-3 py-2" href="/test-cases/{{ tc_id }}/run">
+  <i class="bi bi-play-fill me-1"></i>Run This Test
+</a>
+<a class="btn btn-outline-secondary btn-sm px-3 py-2" href="/test-cases">
+  <i class="bi bi-arrow-left me-1"></i>Back
+</a>
+{% endblock %}
 {% block content %}
-<form method="post" class="card card-body shadow-sm mb-3"><div class="row g-2"><input type="hidden" name="action" value="create"><div class="col-md-2"><input class="form-control" name="step_order" placeholder="Order" type="number" min="1" value="{{ steps|length + 1 }}" required></div><div class="col-md"><input class="form-control" name="instruction" placeholder="Step instruction" required></div><div class="col-md-auto"><button class="btn btn-primary w-100">Add Step</button></div></div></form><div class="list-group shadow-sm">{% for s in steps %}<div class="list-group-item"><form method="post" class="row g-2"><input type="hidden" name="step_id" value="{{ s[0] }}"><div class="col-md-2"><input class="form-control" name="step_order" placeholder="Order" type="number" value="{{ s[1] }}" required></div><div class="col-md"><input class="form-control" name="instruction" placeholder="Instruction" value="{{ s[2] }}" required></div><div class="col-md-auto"><span class="badge {{ 'bg-success' if s[3] in ('passed','verified') else ('bg-danger' if s[3] == 'failed' else 'bg-secondary') }}">{{ s[3]|upper }}</span> <button class="btn btn-sm btn-secondary" name="action" value="edit">Save</button> <button class="btn btn-sm btn-outline-danger" name="action" value="delete">Delete</button></div></form></div>{% else %}<div class="list-group-item text-muted">Nothing here yet.</div>{% endfor %}</div><a class="btn btn-success mt-3" href="/test-cases/{{ tc_id }}/run">Run This Test</a> <a class="btn btn-link mt-3" href="/test-cases">Back</a>
+<div class="tb-card p-4 mb-4">
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <i class="bi bi-list-ol text-primary"></i>
+    <h2 class="h6 fw-semibold mb-0">Add Verification Step</h2>
+  </div>
+  <form method="post" class="row g-2 align-items-end">
+    <input type="hidden" name="action" value="create">
+    <div class="col-md-2">
+      <label for="stepOrderInput" class="form-label-sm">Step Order</label>
+      <input id="stepOrderInput" class="form-control" name="step_order" placeholder="Order" type="number" min="1" value="{{ steps|length + 1 }}" required>
+    </div>
+    <div class="col-md">
+      <label for="stepInstructionInput" class="form-label-sm">Instruction &amp; Expected Result</label>
+      <input id="stepInstructionInput" class="form-control" name="instruction" placeholder="e.g. Submit form with invalid email and verify 400 validation message" required>
+    </div>
+    <div class="col-md-auto">
+      <button class="btn btn-indigo w-100 px-4">
+        <i class="bi bi-plus-lg me-1"></i>Add Step
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="tb-card overflow-hidden">
+  <div class="tb-card-header d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-2">
+      <span class="fw-semibold">Defined Test Steps</span>
+      <span class="badge rounded-pill text-bg-light border text-secondary">{{ steps|length }}</span>
+    </div>
+  </div>
+
+  {% if steps %}
+  <div class="divide-y">
+    {% for s in steps %}
+    <div class="p-3 p-md-4 border-bottom" style="border-color: var(--tb-border) !important;">
+      <form method="post" class="row g-2 align-items-center">
+        <input type="hidden" name="step_id" value="{{ s[0] }}">
+        <div class="col-4 col-md-2">
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-light text-muted fw-semibold">#</span>
+            <input class="form-control" name="step_order" placeholder="Order" type="number" value="{{ s[1] }}" required>
+          </div>
+        </div>
+        <div class="col-8 col-md">
+          <input class="form-control form-control-sm" name="instruction" placeholder="Instruction" value="{{ s[2] }}" required>
+        </div>
+        <div class="col-12 col-md-auto d-flex align-items-center justify-content-end gap-2 mt-2 mt-md-0">
+          {% if s[3] in ('passed', 'verified') %}
+          <span class="tb-badge tb-badge-success">{{ s[3]|upper }}</span>
+          {% elif s[3] == 'failed' %}
+          <span class="tb-badge tb-badge-danger">{{ s[3]|upper }}</span>
+          {% else %}
+          <span class="tb-badge tb-badge-warning">{{ s[3]|upper }}</span>
+          {% endif %}
+          <button class="btn btn-sm btn-soft-indigo" name="action" value="edit">
+            <i class="bi bi-check2 me-1"></i>Save
+          </button>
+          <button class="btn btn-sm btn-outline-danger" name="action" value="delete">
+            <i class="bi bi-trash"></i> Delete
+          </button>
+        </div>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="tb-empty-state">
+    <div class="tb-empty-icon"><i class="bi bi-list-ol"></i></div>
+    <h3 class="h6 fw-semibold mb-1">Nothing here yet.</h3>
+    <p class="text-muted small mb-0">Add your first ordered test step above before running this test case.</p>
+  </div>
+  {% endif %}
+</div>
 {% endblock %}

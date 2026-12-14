@@ -1,5 +1,106 @@
 {% extends "base.html" %}
 {% block title %}Projects{% endblock %}
+{% block breadcrumbs %}
+<nav aria-label="breadcrumb" class="tb-breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="/">Overview</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Projects</li>
+  </ol>
+</nav>
+{% endblock %}
+{% block subtitle %}
+<p class="text-muted mb-0">Manage active product workspaces, drill into epics, or review archived projects.</p>
+{% endblock %}
+{% block page_actions %}
+<a class="btn btn-sm {{ 'btn-soft-indigo' if show_archived else 'btn-outline-secondary' }} px-3 py-2" href="{{ '/projects' if show_archived else '/projects?archived=1' }}">
+  <i class="bi {{ 'bi-folder-check' if show_archived else 'bi-archive' }} me-1"></i>{{ "Show active projects" if show_archived else "Show archived projects" }}
+</a>
+{% endblock %}
 {% block content %}
-<form method="post" class="card card-body shadow-sm mb-3"><div class="row g-2"><input type="hidden" name="action" value="create"><div class="col-md"><input class="form-control" name="name" maxlength="150" placeholder="New project name" required></div><div class="col-md-auto"><button class="btn btn-primary w-100">Create Project</button></div></div></form><p><a href="{{ '/projects' if show_archived else '/projects?archived=1' }}">{{ "Show active projects" if show_archived else "Show archived projects" }}</a></p><div class="list-group shadow-sm">{% for p in projects %}<div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2"><strong>#{{ p[0] }} {{ p[1] }} {% if p[2] %}<span class="badge bg-secondary">Archived</span>{% endif %}</strong><form method="post" class="d-flex gap-2"><input type="hidden" name="action" value="archive"><input type="hidden" name="project_id" value="{{ p[0] }}"><a class="btn btn-sm btn-outline-primary" href="/projects/{{ p[0] }}/epics">Open Epics</a><button class="btn btn-sm btn-outline-secondary">{{ "Reopen" if p[2] else "Archive" }}</button></form></div>{% else %}<div class="list-group-item text-muted">Nothing here yet.</div>{% endfor %}</div>
+<div class="tb-card p-4 mb-4">
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <i class="bi bi-folder-plus text-primary"></i>
+    <h2 class="h6 fw-semibold mb-0">Create New Project</h2>
+  </div>
+  <form method="post" class="row g-2 align-items-end">
+    <input type="hidden" name="action" value="create">
+    <div class="col-md">
+      <label for="projectNameInput" class="form-label-sm">Project Name</label>
+      <input id="projectNameInput" class="form-control" name="name" maxlength="150" placeholder="e.g. Core Checkout Platform" required>
+    </div>
+    <div class="col-md-auto">
+      <button class="btn btn-indigo w-100 px-4">
+        <i class="bi bi-plus-lg me-1"></i>Create Project
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="tb-card overflow-hidden">
+  <div class="tb-card-header d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-2">
+      <span class="fw-semibold">{{ "Archived Projects" if show_archived else "Active Projects" }}</span>
+      <span class="badge rounded-pill text-bg-light border text-secondary">{{ projects|length }}</span>
+    </div>
+    {% if show_archived %}
+    <span class="tb-badge tb-badge-neutral">Read-Only Archive</span>
+    {% else %}
+    <span class="tb-badge tb-badge-success">Active Workspace</span>
+    {% endif %}
+  </div>
+
+  {% if projects %}
+  <div class="table-responsive">
+    <table class="table tb-table">
+      <thead>
+        <tr>
+          <th style="width: 110px;">ID</th>
+          <th>Project Name</th>
+          <th style="width: 150px;">Status</th>
+          <th class="text-end" style="width: 240px;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in projects %}
+        <tr>
+          <td><span class="tb-id-chip">#{{ p[0] }}</span></td>
+          <td>
+            <a href="/projects/{{ p[0] }}/epics" class="fw-semibold text-decoration-none text-dark">
+              {{ p[1] }}
+            </a>
+          </td>
+          <td>
+            {% if p[2] %}
+            <span class="tb-badge tb-badge-neutral">Archived</span>
+            {% else %}
+            <span class="tb-badge tb-badge-success">Active</span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            <form method="post" class="d-inline-flex align-items-center justify-content-end gap-2">
+              <input type="hidden" name="action" value="archive">
+              <input type="hidden" name="project_id" value="{{ p[0] }}">
+              <a class="btn btn-sm btn-soft-indigo" href="/projects/{{ p[0] }}/epics">
+                <i class="bi bi-layers me-1"></i>Open Epics
+              </a>
+              <button class="btn btn-sm {{ 'btn-outline-success' if p[2] else 'btn-outline-secondary' }}">
+                <i class="bi {{ 'bi-arrow-counterclockwise' if p[2] else 'bi-archive' }} me-1"></i>{{ "Reopen" if p[2] else "Archive" }}
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="tb-empty-state">
+    <div class="tb-empty-icon"><i class="bi bi-folder2"></i></div>
+    <h3 class="h6 fw-semibold mb-1">Nothing here yet.</h3>
+    <p class="text-muted small mb-0">
+      {{ "There are no archived projects at the moment." if show_archived else "Create your first project above to start organizing epics and requirements." }}
+    </p>
+  </div>
+  {% endif %}
+</div>
 {% endblock %}

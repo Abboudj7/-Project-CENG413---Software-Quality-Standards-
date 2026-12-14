@@ -1,5 +1,97 @@
 {% extends "base.html" %}
 {% block title %}Sprints{% endblock %}
+{% block breadcrumbs %}
+<nav aria-label="breadcrumb" class="tb-breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="/">Overview</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Sprints</li>
+  </ol>
+</nav>
+{% endblock %}
+{% block subtitle %}
+<p class="text-muted mb-0">Plan iterations, control sprint lifecycle states, and open live traceability boards.</p>
+{% endblock %}
 {% block content %}
-<form method="post" class="card card-body shadow-sm mb-3"><div class="row g-2"><input type="hidden" name="action" value="create"><div class="col-md"><input class="form-control" name="name" maxlength="150" placeholder="Sprint name" required></div><div class="col-md-auto"><button class="btn btn-primary w-100">Create Sprint</button></div></div></form><div class="list-group shadow-sm">{% for s in sprints %}<div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2"><div><strong>Sprint #{{ s[0] }}: {{ s[1] }}</strong> <span class="badge bg-info text-dark">{{ s[2]|upper }}</span></div><form method="post" class="d-flex gap-2"><input type="hidden" name="action" value="state"><input type="hidden" name="sprint_id" value="{{ s[0] }}"><a class="btn btn-sm btn-primary text-nowrap" href="/sprints/{{ s[0] }}/board">Open Board</a><select class="form-select form-select-sm" name="state">{% for o in ["planned","active","completed"] %}<option {{ "selected" if o == s[2] }}>{{ o }}</option>{% endfor %}</select><button class="btn btn-sm btn-outline-secondary">Set</button></form></div>{% else %}<div class="list-group-item text-muted">Nothing here yet.</div>{% endfor %}</div>
+<div class="tb-card p-4 mb-4">
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <i class="bi bi-lightning-charge text-primary"></i>
+    <h2 class="h6 fw-semibold mb-0">Create New Sprint</h2>
+  </div>
+  <form method="post" class="row g-2 align-items-end">
+    <input type="hidden" name="action" value="create">
+    <div class="col-md">
+      <label for="sprintNameInput" class="form-label-sm">Sprint Name</label>
+      <input id="sprintNameInput" class="form-control" name="name" maxlength="150" placeholder="e.g. Sprint 04 — Release Candidate Verification" required>
+    </div>
+    <div class="col-md-auto">
+      <button class="btn btn-indigo w-100 px-4">
+        <i class="bi bi-plus-lg me-1"></i>Create Sprint
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="tb-card overflow-hidden">
+  <div class="tb-card-header d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-2">
+      <span class="fw-semibold">Iteration Schedule</span>
+      <span class="badge rounded-pill text-bg-light border text-secondary">{{ sprints|length }}</span>
+    </div>
+  </div>
+
+  {% if sprints %}
+  <div class="table-responsive">
+    <table class="table tb-table">
+      <thead>
+        <tr>
+          <th style="width: 120px;">Sprint</th>
+          <th>Name</th>
+          <th style="width: 150px;">Lifecycle State</th>
+          <th class="text-end" style="width: 340px;">Board &amp; State Controls</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in sprints %}
+        <tr>
+          <td><span class="tb-id-chip">Sprint #{{ s[0] }}</span></td>
+          <td>
+            <a href="/sprints/{{ s[0] }}/board" class="fw-semibold text-decoration-none text-dark">{{ s[1] }}</a>
+          </td>
+          <td>
+            {% if s[2] == 'completed' %}
+            <span class="tb-badge tb-badge-success">{{ s[2]|upper }}</span>
+            {% elif s[2] == 'active' %}
+            <span class="tb-badge tb-badge-info">{{ s[2]|upper }}</span>
+            {% else %}
+            <span class="tb-badge tb-badge-warning">{{ s[2]|upper }}</span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            <form method="post" class="d-inline-flex align-items-center justify-content-end gap-2">
+              <input type="hidden" name="action" value="state">
+              <input type="hidden" name="sprint_id" value="{{ s[0] }}">
+              <a class="btn btn-sm btn-indigo text-nowrap" href="/sprints/{{ s[0] }}/board">
+                <i class="bi bi-kanban me-1"></i>Open Board
+              </a>
+              <select class="form-select form-select-sm w-auto" name="state" aria-label="Sprint state">
+                {% for o in ["planned","active","completed"] %}
+                <option value="{{ o }}" {{ "selected" if o == s[2] }}>{{ o|capitalize }}</option>
+                {% endfor %}
+              </select>
+              <button class="btn btn-sm btn-outline-secondary">Set</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="tb-empty-state">
+    <div class="tb-empty-icon"><i class="bi bi-lightning-charge"></i></div>
+    <h3 class="h6 fw-semibold mb-1">Nothing here yet.</h3>
+    <p class="text-muted small mb-0">Create your first sprint above to assign requirements and track board progress.</p>
+  </div>
+  {% endif %}
+</div>
 {% endblock %}

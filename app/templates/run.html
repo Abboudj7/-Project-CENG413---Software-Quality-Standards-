@@ -1,6 +1,164 @@
 {% extends "base.html" %}
 {% block title %}Run TC #{{ tc_id }}: {{ tc[0] }}{% endblock %}
+{% block breadcrumbs %}
+<nav aria-label="breadcrumb" class="tb-breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="/">Overview</a></li>
+    <li class="breadcrumb-item"><a href="/test-cases?req_id={{ tc[2] }}">Req #{{ tc[2] }} Test Cases</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Execute TC #{{ tc_id }}</li>
+  </ol>
+</nav>
+{% endblock %}
+{% block subtitle %}
+<div class="d-flex align-items-center flex-wrap gap-2 mt-1">
+  <span class="small text-muted">Current Verdict:</span>
+  {% if tc[1] in ('passed', 'verified') %}
+  <span class="tb-badge tb-badge-success">{{ tc[1]|upper }}</span>
+  {% elif tc[1] == 'failed' %}
+  <span class="tb-badge tb-badge-danger">{{ tc[1]|upper }}</span>
+  {% else %}
+  <span class="tb-badge tb-badge-warning">{{ tc[1]|upper }}</span>
+  {% endif %}
+  <span class="tb-id-chip">Req #{{ tc[2] }}</span>
+</div>
+{% endblock %}
+{% block page_actions %}
+<a class="btn btn-soft-indigo btn-sm px-3 py-2" href="/test-cases/{{ tc_id }}/steps">
+  <i class="bi bi-pencil-square me-1"></i>Edit Steps
+</a>
+<a class="btn btn-outline-secondary btn-sm px-3 py-2" href="/test-cases?req_id={{ tc[2] }}">
+  <i class="bi bi-arrow-left me-1"></i>Back to Test Cases
+</a>
+{% endblock %}
 {% block content %}
-<p>Status: <span class="badge {{ 'bg-success' if tc[1] in ('passed','verified') else ('bg-danger' if tc[1] == 'failed' else 'bg-secondary') }}">{{ tc[1]|upper }}</span></p><form method="post" class="card card-body shadow-sm mb-3"><ol class="list-group list-group-numbered mb-3">{% for s in steps %}<li class="list-group-item d-flex justify-content-between gap-2"><span class="me-auto">{{ s[2] }}</span><select class="form-select w-auto" name="step_{{ s[0] }}">{% for o in ["pending","passed","failed"] %}<option {{ "selected" if o == s[3] }}>{{ o }}</option>{% endfor %}</select></li>{% endfor %}</ol><input class="form-control mb-3" type="url" name="evidence_url" placeholder="Evidence link (optional)"><button class="btn btn-primary">Save Results</button></form><p><a class="btn btn-outline-secondary" href="/test-cases?req_id={{ tc[2] }}">Back to Test Cases</a></p><h2 class="h5">Execution History</h2><div class="list-group shadow-sm">{% for h in history %}<div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2"><div><strong>{{ h[0]|upper }}</strong> <span class="text-muted">{{ h[1] }}</span>{% if h[2] %} <a href="{{ h[2] }}" target="_blank" rel="noopener noreferrer">Evidence</a>{% endif %}{% if h[3] %}<details><summary>Steps at this run</summary><ol>{% for x in h[3] %}<li>{{ x.instruction }}: {{ x.result }}</li>{% endfor %}</ol></details>{% endif %}</div></div>{% else %}<div class="list-group-item text-muted">Nothing here yet.</div>{% endfor %}</div>
-<p class="mt-3">{% if page > 1 %}<a class="btn btn-sm btn-outline-secondary" href="?page={{ page - 1 }}">Newer</a>{% endif %} {% if has_next %}<a class="btn btn-sm btn-outline-secondary" href="?page={{ page + 1 }}">Older</a>{% endif %}</p>
+<form method="post" class="tb-card p-4 mb-5">
+  <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom" style="border-color: var(--tb-border) !important;">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-clipboard2-check text-primary"></i>
+      <h2 class="h6 fw-semibold mb-0">Test Execution Checklist</h2>
+    </div>
+    <span class="small text-muted">{{ steps|length }} step{{ '' if steps|length == 1 else 's' }}</span>
+  </div>
+
+  {% if steps %}
+  <div class="d-flex flex-column gap-3 mb-4">
+    {% for s in steps %}
+    <div class="p-3 rounded-3 border bg-white d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3" style="border-color: var(--tb-border) !important;">
+      <div class="d-flex align-items-start gap-3">
+        <span class="badge rounded-pill text-bg-light border text-secondary fw-semibold mt-0.5">{{ loop.index }}</span>
+        <div>
+          <div class="fw-medium text-dark">{{ s[2] }}</div>
+          <div class="small text-muted">Step order #{{ s[1] }}</div>
+        </div>
+      </div>
+      <div class="btn-group flex-shrink-0" role="group" aria-label="Step {{ s[1] }} result">
+        <input type="radio" class="btn-check" name="step_{{ s[0] }}" id="step_{{ s[0] }}_pending" value="pending" autocomplete="off" {{ "checked" if s[3] == "pending" }}>
+        <label class="btn btn-outline-secondary btn-sm px-3" for="step_{{ s[0] }}_pending">
+          <i class="bi bi-hourglass me-1"></i>Pending
+        </label>
+
+        <input type="radio" class="btn-check" name="step_{{ s[0] }}" id="step_{{ s[0] }}_passed" value="passed" autocomplete="off" {{ "checked" if s[3] == "passed" }}>
+        <label class="btn btn-outline-success btn-sm px-3" for="step_{{ s[0] }}_passed">
+          <i class="bi bi-check-lg me-1"></i>Passed
+        </label>
+
+        <input type="radio" class="btn-check" name="step_{{ s[0] }}" id="step_{{ s[0] }}_failed" value="failed" autocomplete="off" {{ "checked" if s[3] == "failed" }}>
+        <label class="btn btn-outline-danger btn-sm px-3" for="step_{{ s[0] }}_failed">
+          <i class="bi bi-x-lg me-1"></i>Failed
+        </label>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="tb-empty-state py-4 mb-3 border rounded-3 bg-light">
+    <div class="tb-empty-icon"><i class="bi bi-list-check"></i></div>
+    <h3 class="h6 fw-semibold mb-1">No steps defined for this test case yet.</h3>
+    <p class="text-muted small mb-2">You can still record a run or add detailed verification steps first.</p>
+    <a href="/test-cases/{{ tc_id }}/steps" class="btn btn-sm btn-soft-indigo">Add Steps</a>
+  </div>
+  {% endif %}
+
+  <div class="row g-3 align-items-end pt-2 border-top" style="border-color: var(--tb-border) !important;">
+    <div class="col-md">
+      <label for="evidenceUrlInput" class="form-label-sm">Evidence Link (Optional &mdash; must start with http:// or https://)</label>
+      <div class="input-group">
+        <span class="input-group-text bg-light text-muted"><i class="bi bi-link-45deg"></i></span>
+        <input id="evidenceUrlInput" class="form-control" type="url" name="evidence_url" placeholder="https://ci.example.com/builds/123/artifacts">
+      </div>
+    </div>
+    <div class="col-md-auto">
+      <button class="btn btn-indigo w-100 px-4">
+        <i class="bi bi-check2-circle me-1"></i>Save Results
+      </button>
+    </div>
+  </div>
+</form>
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <div class="d-flex align-items-center gap-2">
+    <i class="bi bi-clock-history text-primary"></i>
+    <h2 class="h5 fw-bold mb-0">Execution History</h2>
+  </div>
+  <span class="small text-muted">Page {{ page }}</span>
+</div>
+
+<div class="tb-card overflow-hidden">
+  {% if history %}
+  <div>
+    {% for h in history %}
+    <div class="p-3 p-md-4 border-bottom" style="border-color: var(--tb-border) !important;">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="d-flex align-items-center flex-wrap gap-2">
+          {% if h[0] in ('passed', 'verified') %}
+          <span class="tb-badge tb-badge-success">{{ h[0]|upper }}</span>
+          {% elif h[0] == 'failed' %}
+          <span class="tb-badge tb-badge-danger">{{ h[0]|upper }}</span>
+          {% else %}
+          <span class="tb-badge tb-badge-warning">{{ h[0]|upper }}</span>
+          {% endif %}
+          <span class="small text-muted"><i class="bi bi-calendar3 me-1"></i>{{ h[1] }}</span>
+          {% if h[2] %}
+          <a class="btn btn-sm btn-outline-primary py-0 px-2" href="{{ h[2] }}" target="_blank" rel="noopener noreferrer">
+            <i class="bi bi-box-arrow-up-right me-1"></i>Evidence
+          </a>
+          {% endif %}
+        </div>
+      </div>
+      {% if h[3] %}
+      <details class="mt-2">
+        <summary class="small fw-medium text-secondary" style="cursor: pointer;">Steps at this run</summary>
+        <ol class="small text-muted mt-2 mb-0 ps-3">
+          {% for x in h[3] %}
+          <li class="py-0.5">{{ x.instruction }}: {{ x.result }}</li>
+          {% endfor %}
+        </ol>
+      </details>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="tb-empty-state">
+    <div class="tb-empty-icon"><i class="bi bi-clock-history"></i></div>
+    <h3 class="h6 fw-semibold mb-1">Nothing here yet.</h3>
+    <p class="text-muted small mb-0">Submit the checklist above to record your first execution snapshot.</p>
+  </div>
+  {% endif %}
+</div>
+
+{% if page > 1 or has_next %}
+<div class="d-flex justify-content-between align-items-center mt-3">
+  <div>
+    {% if page > 1 %}
+    <a class="btn btn-sm btn-outline-secondary bg-white" href="?page={{ page - 1 }}">&larr; Newer</a>
+    {% endif %}
+  </div>
+  <div>
+    {% if has_next %}
+    <a class="btn btn-sm btn-outline-secondary bg-white" href="?page={{ page + 1 }}">Older &rarr;</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
 {% endblock %}

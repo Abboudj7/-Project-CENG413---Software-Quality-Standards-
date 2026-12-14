@@ -1,5 +1,113 @@
 {% extends "base.html" %}
 {% block title %}Test Cases{% endblock %}
+{% block breadcrumbs %}
+<nav aria-label="breadcrumb" class="tb-breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="/">Overview</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Test Cases</li>
+  </ol>
+</nav>
+{% endblock %}
+{% block subtitle %}
+<p class="text-muted mb-0">Create requirement-linked test cases, define steps, clone suites, and execute test runs.</p>
+{% endblock %}
+{% block page_actions %}
+{% if req_id %}
+<a class="btn btn-sm btn-soft-indigo px-3 py-2" href="/test-cases">
+  <i class="bi bi-x-circle me-1"></i>Filtered by Req #{{ req_id }} &mdash; Show All
+</a>
+{% endif %}
+{% endblock %}
 {% block content %}
-<form method="post" class="card card-body shadow-sm mb-3"><div class="row g-2"><div class="col-md-4"><select class="form-select" name="requirement_id" required>{% for r in requirements %}<option value="{{ r[0] }}" {{ "selected" if r[0] == req_id }}>Req #{{ r[0] }}: {{ r[1] }}</option>{% endfor %}</select></div><div class="col-md"><input class="form-control" name="title" maxlength="200" placeholder="Test case title" required></div><div class="col-md-auto"><button class="btn btn-primary w-100">Add Test</button></div></div></form><div class="list-group shadow-sm">{% for t in cases %}<div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2"><div><strong>TC #{{ t[0] }}</strong> (Req #{{ t[1] }}): {{ t[2] }} <span class="badge {{ 'bg-success' if t[3] in ('passed','verified') else ('bg-danger' if t[3] == 'failed' else 'bg-secondary') }}">{{ t[3]|upper }}</span></div><div class="d-flex gap-2"><a class="btn btn-sm btn-outline-primary" href="/test-cases/{{ t[0] }}/steps">Steps</a><form method="post" action="/test-cases/{{ t[0] }}/copy"><button class="btn btn-sm btn-outline-secondary">Copy</button></form><a class="btn btn-sm btn-success" href="/test-cases/{{ t[0] }}/run">Run</a></div></div>{% else %}<div class="list-group-item text-muted">Nothing here yet.</div>{% endfor %}</div>
+<div class="tb-card p-4 mb-4">
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <i class="bi bi-plus-square text-primary"></i>
+    <h2 class="h6 fw-semibold mb-0">Create Test Case</h2>
+  </div>
+  <form method="post" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label for="tcReqSelect" class="form-label-sm">Target Requirement</label>
+      <select id="tcReqSelect" class="form-select" name="requirement_id" required>
+        {% for r in requirements %}
+        <option value="{{ r[0] }}" {{ "selected" if r[0] == req_id }}>Req #{{ r[0] }}: {{ r[1] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md">
+      <label for="tcTitleInput" class="form-label-sm">Test Case Title</label>
+      <input id="tcTitleInput" class="form-control" name="title" maxlength="200" placeholder="e.g. Reject login with expired session token" required>
+    </div>
+    <div class="col-md-auto">
+      <button class="btn btn-indigo w-100 px-4">
+        <i class="bi bi-plus-lg me-1"></i>Add Test
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="tb-card overflow-hidden">
+  <div class="tb-card-header d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-2">
+      <span class="fw-semibold">{{ "Test Cases for Requirement #" ~ req_id if req_id else "All Test Cases" }}</span>
+      <span class="badge rounded-pill text-bg-light border text-secondary">{{ cases|length }}</span>
+    </div>
+  </div>
+
+  {% if cases %}
+  <div class="table-responsive">
+    <table class="table tb-table">
+      <thead>
+        <tr>
+          <th style="width: 110px;">Test ID</th>
+          <th style="width: 120px;">Requirement</th>
+          <th>Test Case Title</th>
+          <th style="width: 140px;">Status</th>
+          <th class="text-end" style="width: 260px;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in cases %}
+        <tr>
+          <td><span class="tb-id-chip">TC #{{ t[0] }}</span></td>
+          <td>
+            <a href="/test-cases?req_id={{ t[1] }}" class="tb-id-chip text-decoration-none">Req #{{ t[1] }}</a>
+          </td>
+          <td class="fw-semibold">{{ t[2] }}</td>
+          <td>
+            {% if t[3] in ('passed', 'verified') %}
+            <span class="tb-badge tb-badge-success">{{ t[3]|upper }}</span>
+            {% elif t[3] == 'failed' %}
+            <span class="tb-badge tb-badge-danger">{{ t[3]|upper }}</span>
+            {% else %}
+            <span class="tb-badge tb-badge-warning">{{ t[3]|upper }}</span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            <div class="d-inline-flex align-items-center justify-content-end gap-2">
+              <a class="btn btn-sm btn-soft-indigo" href="/test-cases/{{ t[0] }}/steps">
+                <i class="bi bi-list-ol me-1"></i>Steps
+              </a>
+              <form method="post" action="/test-cases/{{ t[0] }}/copy" class="d-inline">
+                <button class="btn btn-sm btn-outline-secondary" title="Duplicate test case">
+                  <i class="bi bi-copy me-1"></i>Copy
+                </button>
+              </form>
+              <a class="btn btn-sm btn-success" href="/test-cases/{{ t[0] }}/run">
+                <i class="bi bi-play-fill me-1"></i>Run
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="tb-empty-state">
+    <div class="tb-empty-icon"><i class="bi bi-check2-square"></i></div>
+    <h3 class="h6 fw-semibold mb-1">Nothing here yet.</h3>
+    <p class="text-muted small mb-0">Select a requirement above and create a test case to start verifying acceptance criteria.</p>
+  </div>
+  {% endif %}
+</div>
 {% endblock %}
